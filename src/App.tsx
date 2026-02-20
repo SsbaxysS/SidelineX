@@ -10,6 +10,9 @@ import { ChatLayout } from './components/ChatLayout';
 import { ChatWindow } from './components/ChatWindow';
 import { Login } from './components/Login';
 import { UserProfilePage } from './components/UserProfilePage';
+import { FeedPage } from './components/FeedPage';
+import { ToastContainer } from './components/NotificationPanel';
+import { BotDirectory } from './components/BotDirectory';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuthStore();
@@ -60,8 +63,11 @@ export function App() {
           <Route index element={<ChatWindow />} />
           <Route path="chat/:chatId" element={<ChatWindow />} />
           <Route path="profile/:uid" element={<UserProfilePage />} />
+          <Route path="feed" element={<FeedPage />} />
+          <Route path="bots" element={<BotDirectory />} />
         </Route>
       </Routes>
+      <ToastContainer />
     </BrowserRouter>
   );
 }

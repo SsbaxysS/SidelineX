@@ -3,6 +3,7 @@ import { Sidebar } from './Sidebar';
 import { CallOverlay } from './CallOverlay';
 import { ServerSidebar } from './ServerSidebar';
 import { ChannelList } from './ChannelList';
+import { GlobalSearch } from './GlobalSearch';
 import { useServerStore } from '../store/serverStore';
 
 export function ChatLayout() {
@@ -26,6 +27,7 @@ export function ChatLayout() {
             </main>
 
             <CallOverlay />
+            <GlobalSearch />
         </div>
     );
 }

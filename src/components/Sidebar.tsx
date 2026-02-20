@@ -137,6 +137,12 @@ export function Sidebar() {
                 <button className="px-3 py-1.5 rounded-full bg-white/5 text-sideline-text-muted text-xs font-medium whitespace-nowrap hover:bg-white/10 hover:text-white transition-colors">
                     Groups
                 </button>
+                <button
+                    onClick={() => navigate('/feed')}
+                    className="px-3 py-1.5 rounded-full bg-white/5 text-sideline-text-muted text-xs font-medium whitespace-nowrap hover:bg-white/10 hover:text-white transition-colors"
+                >
+                    Feed
+                </button>
             </div>
 
             {/* Chat List */}
