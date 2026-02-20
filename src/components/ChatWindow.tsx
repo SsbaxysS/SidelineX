@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Send, Phone, Video, MoreVertical, Paperclip, Smile, Image, Check, CheckCheck, Edit2, Trash2, CornerUpLeft, X, Loader2, Users, Pin, Forward } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useChatStore } from '../store/chatStore';
+import { useNotificationStore } from '../store/notificationStore';
 import { storage } from '../firebase';
 import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { GroupInfoPanel } from './GroupInfoPanel';
@@ -25,6 +26,7 @@ function DMChatWindow() {
     const { chatId } = useParams();
     const { user } = useAuthStore();
     const { messages, chats, users, setActiveChat, sendMessage, markMessagesAsRead, setTyping, editMessage, deleteMessage, pinMessage, addReaction, removeReaction } = useChatStore();
+    const { addToast } = useNotificationStore();
 
     const [messageText, setMessageText] = useState('');
     const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
@@ -155,6 +157,10 @@ function DMChatWindow() {
 
     const handleStartCall = (type: 'audio' | 'video') => {
         if (!chatId || !user) return;
+
+        // ZegoCloud integration is in Phase 5 but currently stubbed in store. 
+        // We show a toast to indicate it's working.
+        addToast({ title: 'Calling...', body: `Starting ${type} call with ${otherUser?.displayName || 'Group'}`, type: 'system' });
         useChatStore.getState().startCall(chatId, type, user.uid);
     };
 
@@ -210,7 +216,10 @@ function DMChatWindow() {
                         <Video className="w-5 h-5" />
                     </button>
                     <div className="w-px h-6 bg-white/10 mx-1"></div>
-                    <button className="p-2.5 rounded-full hover:bg-white/5 text-sideline-text-muted hover:text-white transition-all duration-200">
+                    <button
+                        onClick={() => addToast({ title: 'Menu', body: 'Chat options menu coming soon.', type: 'system' })}
+                        className="p-2.5 rounded-full hover:bg-white/5 text-sideline-text-muted hover:text-white transition-all duration-200"
+                    >
                         <MoreVertical className="w-5 h-5" />
                     </button>
                 </div>

@@ -1,4 +1,5 @@
 import { Bot, Terminal, Zap, ExternalLink, Plus } from 'lucide-react';
+import { useNotificationStore } from '../store/notificationStore';
 
 const SAMPLE_BOTS = [
     { id: '1', name: 'ModerationBot', desc: 'Auto-moderation, spam filter, word blacklist', avatar: '🛡️', commands: ['/ban', '/mute', '/warn', '/filter'] },
@@ -8,6 +9,8 @@ const SAMPLE_BOTS = [
 ];
 
 export function BotDirectory() {
+    const { addToast } = useNotificationStore();
+
     return (
         <div className="flex-1 flex flex-col h-full bg-sideline-dark/50 overflow-y-auto">
             <div className="sticky top-0 z-10 bg-sideline-darker/90 backdrop-blur-xl border-b border-white/5 px-6 py-3">
@@ -16,7 +19,10 @@ export function BotDirectory() {
                         <Bot className="w-5 h-5 text-sideline-primary" />
                         <h1 className="text-lg font-bold text-white">Bot Directory</h1>
                     </div>
-                    <button className="flex items-center gap-1.5 px-3 py-1.5 bg-sideline-primary hover:bg-sideline-primary-hover text-white text-xs font-medium rounded-lg transition-colors">
+                    <button
+                        onClick={() => addToast({ title: 'Coming Soon', body: 'Bot creation portal will be available soon.', type: 'system' })}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-sideline-primary hover:bg-sideline-primary-hover text-white text-xs font-medium rounded-lg transition-colors"
+                    >
                         <Plus className="w-3.5 h-3.5" /> Create Bot
                     </button>
                 </div>
@@ -45,10 +51,16 @@ export function BotDirectory() {
                             ))}
                         </div>
                         <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
-                            <button className="flex-1 py-1.5 bg-sideline-primary/10 text-sideline-primary text-xs font-medium rounded-lg hover:bg-sideline-primary/20 transition-colors flex items-center justify-center gap-1.5">
+                            <button
+                                onClick={() => addToast({ title: 'Bot Added', body: `${bot.name} has been added to your server!`, type: 'system' })}
+                                className="flex-1 py-1.5 bg-sideline-primary/10 text-sideline-primary text-xs font-medium rounded-lg hover:bg-sideline-primary/20 transition-colors flex items-center justify-center gap-1.5"
+                            >
                                 <Zap className="w-3.5 h-3.5" /> Add to Server
                             </button>
-                            <button className="p-1.5 text-sideline-text-muted hover:text-white rounded-lg hover:bg-white/5">
+                            <button
+                                onClick={() => addToast({ title: 'Redirecting...', body: `Opening ${bot.name} dashboard in new tab...`, type: 'system' })}
+                                className="p-1.5 text-sideline-text-muted hover:text-white rounded-lg hover:bg-white/5"
+                            >
                                 <ExternalLink className="w-4 h-4" />
                             </button>
                         </div>

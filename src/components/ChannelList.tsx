@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Hash, Volume2, Megaphone, Plus, Settings, ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useServerStore, Channel } from '../store/serverStore';
+import { useNotificationStore } from '../store/notificationStore';
 
 export function ChannelList() {
     const { user } = useAuthStore();
     const { servers, channels, categories, activeServerId, activeChannelId, setActiveChannel, createChannel, deleteChannel } = useServerStore();
+    const { addToast } = useNotificationStore();
 
     const [showNewChannel, setShowNewChannel] = useState(false);
     const [newChannelName, setNewChannelName] = useState('');
@@ -69,7 +71,7 @@ export function ChannelList() {
             <div className="h-12 flex items-center justify-between px-4 border-b border-white/5 bg-sideline-darker/80 backdrop-blur-sm shadow-sm">
                 <h2 className="font-semibold text-white text-sm truncate">{activeServer.name}</h2>
                 {isOwner && (
-                    <button className="p-1 text-sideline-text-muted hover:text-white rounded hover:bg-white/10">
+                    <button onClick={() => addToast({ title: 'Server Settings', body: 'Server settings portal coming soon.', type: 'system' })} className="p-1 text-sideline-text-muted hover:text-white rounded hover:bg-white/10">
                         <Settings className="w-4 h-4" />
                     </button>
                 )}

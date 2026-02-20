@@ -3,6 +3,7 @@ import { Heart, MessageCircle, Repeat2, Share, Trash2, MoreHorizontal } from 'lu
 import { useAuthStore } from '../store/authStore';
 import { useFeedStore, Post } from '../store/feedStore';
 import { useChatStore, UserProfile } from '../store/chatStore';
+import { useNotificationStore } from '../store/notificationStore';
 import { useNavigate } from 'react-router-dom';
 
 interface Props {
@@ -14,6 +15,7 @@ export function PostCard({ post, author }: Props) {
     const { user } = useAuthStore();
     const { likePost, unlikePost, repost, unrepost, deletePost, addComment, loadComments, comments } = useFeedStore();
     const { users } = useChatStore();
+    const { addToast } = useNotificationStore();
     const navigate = useNavigate();
 
     const [showComments, setShowComments] = useState(false);
@@ -49,6 +51,12 @@ export function PostCard({ post, author }: Props) {
         if (!commentText.trim() || !user) return;
         await addComment(post.id, user.uid, commentText.trim());
         setCommentText('');
+    };
+
+    const handleShare = () => {
+        const url = `${window.location.origin}/feed?post=${post.id}`;
+        navigator.clipboard.writeText(url);
+        addToast({ title: 'Link Copied', body: 'Post link copied to clipboard', type: 'system' });
     };
 
     const timeAgo = (ts: number) => {
@@ -134,7 +142,7 @@ export function PostCard({ post, author }: Props) {
                             </div>
                             <span>{likeCount || ''}</span>
                         </button>
-                        <button className="flex items-center gap-1.5 text-sideline-text-muted hover:text-sideline-primary text-xs transition-colors group">
+                        <button onClick={handleShare} className="flex items-center gap-1.5 text-sideline-text-muted hover:text-sideline-primary text-xs transition-colors group">
                             <div className="p-1.5 rounded-full group-hover:bg-sideline-primary/10 transition-colors">
                                 <Share className="w-4 h-4" />
                             </div>

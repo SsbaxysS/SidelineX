@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { Search, Settings, Plus, LogOut, Users } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useChatStore } from '../store/chatStore';
+import { useNotificationStore } from '../store/notificationStore';
 import { auth } from '../firebase';
 import { signOut } from 'firebase/auth';
 import { CreateGroupModal } from './CreateGroupModal';
@@ -12,6 +13,7 @@ import { SettingsPage } from './SettingsPage';
 export function Sidebar() {
     const { user } = useAuthStore();
     const { chats, users, initListeners } = useChatStore();
+    const { addToast } = useNotificationStore();
     const [searchQuery, setSearchQuery] = useState('');
     const [showCreateGroup, setShowCreateGroup] = useState(false);
     const [showProfileEditor, setShowProfileEditor] = useState(false);
@@ -128,13 +130,13 @@ export function Sidebar() {
 
             {/* Quick Filters */}
             <div className="px-4 pb-2 flex gap-2 overflow-x-auto no-scrollbar">
-                <button className="px-3 py-1.5 rounded-full bg-sideline-primary/10 text-sideline-primary text-xs font-semibold whitespace-nowrap hover:bg-sideline-primary/20 transition-colors">
+                <button onClick={() => addToast({ title: 'Filters', body: 'Chat filters coming soon.', type: 'system' })} className="px-3 py-1.5 rounded-full bg-sideline-primary/10 text-sideline-primary text-xs font-semibold whitespace-nowrap hover:bg-sideline-primary/20 transition-colors">
                     All Chats
                 </button>
-                <button className="px-3 py-1.5 rounded-full bg-white/5 text-sideline-text-muted text-xs font-medium whitespace-nowrap hover:bg-white/10 hover:text-white transition-colors">
+                <button onClick={() => addToast({ title: 'Filters', body: 'Unread filter coming soon.', type: 'system' })} className="px-3 py-1.5 rounded-full bg-white/5 text-sideline-text-muted text-xs font-medium whitespace-nowrap hover:bg-white/10 hover:text-white transition-colors">
                     Unread
                 </button>
-                <button className="px-3 py-1.5 rounded-full bg-white/5 text-sideline-text-muted text-xs font-medium whitespace-nowrap hover:bg-white/10 hover:text-white transition-colors">
+                <button onClick={() => addToast({ title: 'Filters', body: 'Groups filter coming soon.', type: 'system' })} className="px-3 py-1.5 rounded-full bg-white/5 text-sideline-text-muted text-xs font-medium whitespace-nowrap hover:bg-white/10 hover:text-white transition-colors">
                     Groups
                 </button>
                 <button

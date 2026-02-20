@@ -3,6 +3,7 @@ import { Send, Hash, Users, Paperclip, Smile, Pin, Copy, Check } from 'lucide-re
 import { useAuthStore } from '../store/authStore';
 import { useServerStore } from '../store/serverStore';
 import { useChatStore } from '../store/chatStore';
+import { useNotificationStore } from '../store/notificationStore';
 import { db } from '../firebase';
 import { ref, onValue, push, set as setFirebase, serverTimestamp } from 'firebase/database';
 
@@ -17,6 +18,7 @@ export function ServerChannelWindow() {
     const { user } = useAuthStore();
     const { servers, channels, activeServerId, activeChannelId } = useServerStore();
     const { users } = useChatStore();
+    const { addToast } = useNotificationStore();
 
     const [messageText, setMessageText] = useState('');
     const [channelMessages, setChannelMessages] = useState<ChannelMessage[]>([]);
@@ -115,10 +117,10 @@ export function ServerChannelWindow() {
                     )}
                 </div>
                 <div className="flex items-center gap-1">
-                    <button className="p-2 text-sideline-text-muted hover:text-white rounded-md hover:bg-white/5 transition-colors">
+                    <button onClick={() => addToast({ title: 'Pinned Messages', body: 'Pinned messages coming soon.', type: 'system' })} className="p-2 text-sideline-text-muted hover:text-white rounded-md hover:bg-white/5 transition-colors">
                         <Pin className="w-4 h-4" />
                     </button>
-                    <button className="p-2 text-sideline-text-muted hover:text-white rounded-md hover:bg-white/5 transition-colors">
+                    <button onClick={() => addToast({ title: 'Channel Members', body: 'Member list coming soon.', type: 'system' })} className="p-2 text-sideline-text-muted hover:text-white rounded-md hover:bg-white/5 transition-colors">
                         <Users className="w-4 h-4" />
                     </button>
                 </div>
@@ -174,7 +176,7 @@ export function ServerChannelWindow() {
             {/* Message Input */}
             <div className="px-4 pb-4">
                 <form onSubmit={handleSend} className="flex items-center bg-sideline-gray/40 border border-white/5 rounded-xl overflow-hidden">
-                    <button type="button" className="p-3 text-sideline-text-muted hover:text-white transition-colors shrink-0">
+                    <button type="button" onClick={() => addToast({ title: 'Attachments', body: 'File uploads coming soon to server channels.', type: 'system' })} className="p-3 text-sideline-text-muted hover:text-white transition-colors shrink-0">
                         <Paperclip className="w-5 h-5" />
                     </button>
                     <input
@@ -183,7 +185,7 @@ export function ServerChannelWindow() {
                         placeholder={`Message #${activeChannel?.name || 'channel'}`}
                         className="flex-1 bg-transparent py-3 text-sm text-white placeholder-sideline-text-muted focus:outline-none"
                     />
-                    <button type="button" className="p-3 text-sideline-text-muted hover:text-white transition-colors shrink-0">
+                    <button type="button" onClick={() => addToast({ title: 'Emojis', body: 'Emoji picker coming soon to server channels.', type: 'system' })} className="p-3 text-sideline-text-muted hover:text-white transition-colors shrink-0">
                         <Smile className="w-5 h-5" />
                     </button>
                     {messageText.trim() && (

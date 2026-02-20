@@ -5,6 +5,9 @@ import { useChatStore } from '../store/chatStore';
 import { auth } from '../firebase';
 import { signOut } from 'firebase/auth';
 import { useNavigate } from 'react-router-dom';
+import { useThemeStore } from '../store/themeStore';
+import { useI18nStore } from '../store/i18nStore';
+import { useNotificationStore } from '../store/notificationStore';
 
 interface Props {
     isOpen: boolean;
@@ -16,12 +19,24 @@ export function SettingsPage({ isOpen, onClose }: Props) {
     const { users } = useChatStore();
     const navigate = useNavigate();
 
+    const { currentTheme, setTheme } = useThemeStore();
+    const { locale, setLocale } = useI18nStore();
+    const { addToast } = useNotificationStore();
+
     const [activeTab, setActiveTab] = useState<'general' | 'notifications' | 'privacy'>('general');
-    const [darkMode, setDarkMode] = useState(true);
+
+    // Local mock state for other settings
     const [notifSound, setNotifSound] = useState(true);
     const [notifDesktop, setNotifDesktop] = useState(false);
     const [showOnline, setShowOnline] = useState(true);
     const [readReceipts, setReadReceipts] = useState(true);
+
+    const isDark = currentTheme.id !== 'light';
+
+    const handleToggleSetting = (setter: (v: boolean) => void, val: boolean, name: string) => {
+        setter(val);
+        addToast({ title: 'Settings Saved', body: `${name} updated successfully.`, type: 'system' });
+    };
 
     if (!isOpen || !user) return null;
 
@@ -119,26 +134,32 @@ export function SettingsPage({ isOpen, onClose }: Props) {
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-3">
-                                                {darkMode ? <Moon className="w-5 h-5 text-sideline-primary" /> : <Sun className="w-5 h-5 text-yellow-500" />}
+                                                {isDark ? <Moon className="w-5 h-5 text-sideline-primary" /> : <Sun className="w-5 h-5 text-yellow-500" />}
                                                 <div>
                                                     <p className="text-sm text-white">Dark Mode</p>
                                                     <p className="text-xs text-sideline-text-muted">Use dark theme across the application</p>
                                                 </div>
                                             </div>
-                                            <ToggleSwitch value={darkMode} onChange={setDarkMode} />
+                                            <ToggleSwitch value={isDark} onChange={(val) => setTheme(val ? 'default' : 'light')} />
                                         </div>
                                     </div>
                                 </div>
 
                                 <div className="border-t border-white/5 pt-6">
                                     <h3 className="text-sm font-semibold text-white mb-4">Language</h3>
-                                    <div className="flex items-center justify-between p-3 bg-sideline-gray/30 rounded-xl border border-white/5">
+                                    <button
+                                        onClick={() => setLocale(locale === 'en' ? 'ru' : 'en')}
+                                        className="w-full flex items-center justify-between p-3 bg-sideline-gray/30 rounded-xl border border-white/5 hover:bg-white/5 transition-colors"
+                                    >
                                         <div className="flex items-center gap-3">
                                             <Globe className="w-5 h-5 text-sideline-text-muted" />
-                                            <span className="text-sm text-white">English</span>
+                                            <span className="text-sm text-white">{locale === 'en' ? 'English' : 'Русский'}</span>
                                         </div>
-                                        <ChevronRight className="w-4 h-4 text-sideline-text-muted" />
-                                    </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-xs text-sideline-primary">Tap to switch</span>
+                                            <ChevronRight className="w-4 h-4 text-sideline-text-muted" />
+                                        </div>
+                                    </button>
                                 </div>
                             </>
                         )}
@@ -151,14 +172,14 @@ export function SettingsPage({ isOpen, onClose }: Props) {
                                             <p className="text-sm text-white">Sound Effects</p>
                                             <p className="text-xs text-sideline-text-muted">Play sounds for incoming messages</p>
                                         </div>
-                                        <ToggleSwitch value={notifSound} onChange={setNotifSound} />
+                                        <ToggleSwitch value={notifSound} onChange={(v) => handleToggleSetting(setNotifSound, v, 'Sound Effects')} />
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <div>
                                             <p className="text-sm text-white">Desktop Notifications</p>
                                             <p className="text-xs text-sideline-text-muted">Show browser notifications for new messages</p>
                                         </div>
-                                        <ToggleSwitch value={notifDesktop} onChange={setNotifDesktop} />
+                                        <ToggleSwitch value={notifDesktop} onChange={(v) => handleToggleSetting(setNotifDesktop, v, 'Desktop Notifications')} />
                                     </div>
                                 </div>
                             </>
@@ -172,14 +193,14 @@ export function SettingsPage({ isOpen, onClose }: Props) {
                                             <p className="text-sm text-white">Online Status</p>
                                             <p className="text-xs text-sideline-text-muted">Show when you are online to others</p>
                                         </div>
-                                        <ToggleSwitch value={showOnline} onChange={setShowOnline} />
+                                        <ToggleSwitch value={showOnline} onChange={(v) => handleToggleSetting(setShowOnline, v, 'Online Status')} />
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <div>
                                             <p className="text-sm text-white">Read Receipts</p>
                                             <p className="text-xs text-sideline-text-muted">Let others know when you have read their messages</p>
                                         </div>
-                                        <ToggleSwitch value={readReceipts} onChange={setReadReceipts} />
+                                        <ToggleSwitch value={readReceipts} onChange={(v) => handleToggleSetting(setReadReceipts, v, 'Read Receipts')} />
                                     </div>
                                 </div>
                             </>

@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { Plus, Compass } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useServerStore } from '../store/serverStore';
+import { useNotificationStore } from '../store/notificationStore';
 import { CreateServerModal } from './CreateServerModal';
 
 export function ServerSidebar() {
     const { user } = useAuthStore();
     const { servers, activeServerId, setActiveServer, setActiveChannel, initServerListeners } = useServerStore();
+    const { addToast } = useNotificationStore();
     const [showCreateServer, setShowCreateServer] = useState(false);
 
     useEffect(() => {
@@ -27,8 +29,8 @@ export function ServerSidebar() {
             <button
                 onClick={() => handleServerClick(null)}
                 className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 group relative ${activeServerId === null
-                        ? 'bg-sideline-primary rounded-xl'
-                        : 'bg-sideline-gray hover:bg-sideline-primary/30 hover:rounded-xl'
+                    ? 'bg-sideline-primary rounded-xl'
+                    : 'bg-sideline-gray hover:bg-sideline-primary/30 hover:rounded-xl'
                     }`}
                 title="Direct Messages"
             >
@@ -49,8 +51,8 @@ export function ServerSidebar() {
                     key={server.id}
                     onClick={() => handleServerClick(server.id)}
                     className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 group relative overflow-hidden ${activeServerId === server.id
-                            ? 'rounded-xl ring-2 ring-sideline-primary'
-                            : 'hover:rounded-xl'
+                        ? 'rounded-xl ring-2 ring-sideline-primary'
+                        : 'hover:rounded-xl'
                         }`}
                     title={server.name}
                 >
@@ -58,8 +60,8 @@ export function ServerSidebar() {
                         <img src={server.iconUrl} alt={server.name} className="w-full h-full object-cover" />
                     ) : (
                         <div className={`w-full h-full flex items-center justify-center text-sm font-bold transition-colors ${activeServerId === server.id
-                                ? 'bg-sideline-primary text-white'
-                                : 'bg-sideline-gray text-sideline-text-muted hover:bg-sideline-primary/30 hover:text-white'
+                            ? 'bg-sideline-primary text-white'
+                            : 'bg-sideline-gray text-sideline-text-muted hover:bg-sideline-primary/30 hover:text-white'
                             }`}>
                             {server.name.slice(0, 2).toUpperCase()}
                         </div>
@@ -81,6 +83,7 @@ export function ServerSidebar() {
 
             {/* Discover (placeholder) */}
             <button
+                onClick={() => addToast({ title: 'Explore Servers', body: 'Server discovery coming soon.', type: 'system' })}
                 className="w-12 h-12 rounded-2xl bg-sideline-gray hover:bg-green-600 text-green-500 hover:text-white flex items-center justify-center transition-all duration-200 hover:rounded-xl"
                 title="Explore Servers"
             >
