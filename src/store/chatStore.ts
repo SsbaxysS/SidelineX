@@ -12,6 +12,8 @@ export interface Message {
     isDeleted?: boolean;
     replyToId?: string;
     attachmentUrl?: string;
+    voiceUrl?: string;
+    reactions?: Record<string, string[]>; // emoji: [userId, ...]
 }
 
 export interface ActiveCallData {
@@ -78,6 +80,11 @@ interface ChatState {
     setTyping: (chatId: string, currentUserId: string, isTyping: boolean) => Promise<void>;
     editMessage: (chatId: string, messageId: string, newText: string) => Promise<void>;
     deleteMessage: (chatId: string, messageId: string) => Promise<void>;
+
+    // Reactions & Forward
+    addReaction: (chatId: string, messageId: string, emoji: string, userId: string) => Promise<void>;
+    removeReaction: (chatId: string, messageId: string, emoji: string, userId: string) => Promise<void>;
+    forwardMessage: (fromChatId: string, messageId: string, toChatId: string, senderId: string) => Promise<void>;
 
     // Group chat
     createGroupChat: (currentUserId: string, memberIds: string[], groupName: string) => Promise<string>;
@@ -304,6 +311,53 @@ export const useChatStore = create<ChatState>((set, get) => ({
             text: 'This message was deleted',
             isDeleted: true,
             attachmentUrl: null
+        });
+    },
+
+    // ──────────── Reactions & Forward ────────────
+
+    addReaction: async (chatId, messageId, emoji, userId) => {
+        const state = get();
+        const msg = state.messages.find(m => m.id === messageId);
+        const currentReactions = msg?.reactions || {};
+        const emojiUsers = currentReactions[emoji] || [];
+        if (!emojiUsers.includes(userId)) {
+            const updated = { ...currentReactions, [emoji]: [...emojiUsers, userId] };
+            await update(ref(db, `messages/${chatId}/${messageId}`), { reactions: updated });
+        }
+    },
+
+    removeReaction: async (chatId, messageId, emoji, userId) => {
+        const state = get();
+        const msg = state.messages.find(m => m.id === messageId);
+        const currentReactions = msg?.reactions || {};
+        const emojiUsers = (currentReactions[emoji] || []).filter(id => id !== userId);
+        const updated = { ...currentReactions };
+        if (emojiUsers.length === 0) {
+            delete updated[emoji];
+        } else {
+            updated[emoji] = emojiUsers;
+        }
+        await update(ref(db, `messages/${chatId}/${messageId}`), { reactions: Object.keys(updated).length > 0 ? updated : null });
+    },
+
+    forwardMessage: async (_fromChatId, messageId, toChatId, senderId) => {
+        const state = get();
+        const msg = state.messages.find(m => m.id === messageId);
+        if (!msg) return;
+
+        const messagesRef = ref(db, `messages/${toChatId}`);
+        const newMsgRef = push(messagesRef);
+        await setFirebase(ref(db, `messages/${toChatId}/${newMsgRef.key}`), {
+            text: msg.text ? `↪ Forwarded: ${msg.text}` : '',
+            senderId,
+            timestamp: serverTimestamp(),
+            status: 'sent',
+            attachmentUrl: msg.attachmentUrl || null
+        });
+        await update(ref(db, `chats/${toChatId}`), {
+            lastMessage: msg.text ? `↪ ${msg.text}` : 'Forwarded attachment',
+            lastMessageTime: serverTimestamp()
         });
     },
 

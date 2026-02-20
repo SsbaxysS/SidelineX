@@ -1,22 +1,38 @@
 import { useState, useRef, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { Send, Phone, Video, MoreVertical, Paperclip, Smile, Image, Check, CheckCheck, Edit2, Trash2, CornerUpLeft, X, Loader2, Users, Pin } from 'lucide-react';
+import { Send, Phone, Video, MoreVertical, Paperclip, Smile, Image, Check, CheckCheck, Edit2, Trash2, CornerUpLeft, X, Loader2, Users, Pin, Forward } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useChatStore } from '../store/chatStore';
 import { storage } from '../firebase';
 import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { GroupInfoPanel } from './GroupInfoPanel';
+import { ServerChannelWindow } from './ServerChannelWindow';
+import { useServerStore } from '../store/serverStore';
+import { EmojiPicker } from './EmojiPicker';
+import { ForwardModal } from './ForwardModal';
+import { VoiceRecorder } from './VoiceRecorder';
 
 export function ChatWindow() {
+    const { activeServerId } = useServerStore();
+
+    // If a server is active, show channel window instead
+    if (activeServerId) return <ServerChannelWindow />;
+
+    return <DMChatWindow />;
+}
+
+function DMChatWindow() {
     const { chatId } = useParams();
     const { user } = useAuthStore();
-    const { messages, chats, users, setActiveChat, sendMessage, markMessagesAsRead, setTyping, editMessage, deleteMessage, pinMessage } = useChatStore();
+    const { messages, chats, users, setActiveChat, sendMessage, markMessagesAsRead, setTyping, editMessage, deleteMessage, pinMessage, addReaction, removeReaction } = useChatStore();
 
     const [messageText, setMessageText] = useState('');
     const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
     const [replyingToMsgId, setReplyingToMsgId] = useState<string | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [showGroupInfo, setShowGroupInfo] = useState(false);
+    const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+    const [forwardingMsgId, setForwardingMsgId] = useState<string | null>(null);
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -223,6 +239,9 @@ export function ChatWindow() {
                                     <button onClick={() => pinMessage(chatId!, msg.id)} className="p-1.5 text-sideline-text-muted hover:text-yellow-500 rounded-full hover:bg-white/10" title="Pin">
                                         <Pin className="w-4 h-4" />
                                     </button>
+                                    <button onClick={() => setForwardingMsgId(msg.id)} className="p-1.5 text-sideline-text-muted hover:text-green-400 rounded-full hover:bg-white/10" title="Forward">
+                                        <Forward className="w-4 h-4" />
+                                    </button>
                                     <button onClick={() => deleteMessage(chatId!, msg.id)} className="p-1.5 text-sideline-text-muted hover:text-red-500 rounded-full hover:bg-white/10" title="Delete">
                                         <Trash2 className="w-4 h-4" />
                                     </button>
@@ -259,8 +278,16 @@ export function ChatWindow() {
                                     </div>
                                 )}
 
+                                {msg.voiceUrl && !msg.isDeleted && (
+                                    <div className="my-1">
+                                        <audio controls src={msg.voiceUrl} className="max-w-[240px] h-8" />
+                                    </div>
+                                )}
+
                                 {msg.text && (
-                                    <p className={`text-[15px] leading-relaxed break-words ${msg.isDeleted ? 'italic opacity-60' : ''}`}>{msg.text}</p>
+                                    <p className={`text-[15px] leading-relaxed break-words ${msg.isDeleted ? 'italic opacity-60' : ''}`}
+                                        dangerouslySetInnerHTML={msg.isDeleted ? undefined : { __html: renderMarkdown(msg.text) }}
+                                    >{msg.isDeleted ? msg.text : undefined}</p>
                                 )}
 
                                 <div className={`flex items-center justify-end gap-1 mt-1 ${isMe ? 'text-white/70' : 'text-sideline-text-muted'}`}>
@@ -276,11 +303,34 @@ export function ChatWindow() {
                                 </div>
                             </div>
 
+                            {/* Reactions */}
+                            {msg.reactions && Object.keys(msg.reactions).length > 0 && (
+                                <div className={`flex flex-wrap gap-1 mt-1 max-w-[70%] ${isMe ? 'justify-end ml-auto' : 'justify-start'}`}>
+                                    {Object.entries(msg.reactions).map(([emoji, userIds]) => {
+                                        const reacted = userIds.includes(user?.uid || '');
+                                        return (
+                                            <button
+                                                key={emoji}
+                                                onClick={() => reacted ? removeReaction(chatId!, msg.id, emoji, user!.uid) : addReaction(chatId!, msg.id, emoji, user!.uid)}
+                                                className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${reacted ? 'bg-sideline-primary/20 border-sideline-primary/40 text-white' : 'bg-white/5 border-white/10 text-sideline-text-muted hover:bg-white/10'
+                                                    }`}
+                                            >
+                                                <span>{emoji}</span>
+                                                <span className="font-medium">{userIds.length}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
+
                             {/* Actions Right (For their messages) */}
                             {!isMe && !msg.isDeleted && (
                                 <div className="hidden group-hover:flex items-center gap-1 ml-2 opacity-0 group-hover:opacity-100 transition-opacity absolute left-[calc(100%+0.5rem)] top-1/2 -translate-y-1/2">
                                     <button onClick={() => setReplyingToMsgId(msg.id)} className="p-1.5 text-sideline-text-muted hover:text-white rounded-full hover:bg-white/10" title="Reply">
                                         <CornerUpLeft className="w-4 h-4" />
+                                    </button>
+                                    <button onClick={() => setForwardingMsgId(msg.id)} className="p-1.5 text-sideline-text-muted hover:text-green-400 rounded-full hover:bg-white/10" title="Forward">
+                                        <Forward className="w-4 h-4" />
                                     </button>
                                 </div>
                             )}
@@ -327,8 +377,13 @@ export function ChatWindow() {
                         onChange={handleFileUpload}
                         accept="image/*,.pdf,.zip"
                     />
-                    <button type="button" className="p-2 text-sideline-text-muted hover:text-white transition-colors shrink-0">
+                    <button type="button" onClick={() => setShowEmojiPicker(!showEmojiPicker)} className="p-2 text-sideline-text-muted hover:text-white transition-colors shrink-0 relative">
                         <Smile className="w-5 h-5" />
+                        <EmojiPicker
+                            isOpen={showEmojiPicker}
+                            onClose={() => setShowEmojiPicker(false)}
+                            onSelect={(emoji) => setMessageText(prev => prev + emoji)}
+                        />
                     </button>
                     <button
                         type="button"
@@ -361,12 +416,28 @@ export function ChatWindow() {
                             <Send className="w-5 h-5 ml-0.5" />
                         </button>
                     ) : (
-                        <button type="button" onClick={() => fileInputRef.current?.click()} className="p-3 text-sideline-text-muted hover:text-white transition-colors shrink-0">
-                            <Image className="w-5 h-5" />
-                        </button>
+                        <>
+                            <VoiceRecorder chatId={chatId!} onSend={async (voiceUrl) => {
+                                if (!chatId || !user) return;
+                                await sendMessage(chatId, '', user.uid, undefined, voiceUrl);
+                            }} />
+                            <button type="button" onClick={() => fileInputRef.current?.click()} className="p-3 text-sideline-text-muted hover:text-white transition-colors shrink-0">
+                                <Image className="w-5 h-5" />
+                            </button>
+                        </>
                     )}
                 </form>
             </div>
+
+            {/* Forward Modal */}
+            {forwardingMsgId && chatId && (
+                <ForwardModal
+                    isOpen={!!forwardingMsgId}
+                    onClose={() => setForwardingMsgId(null)}
+                    messageId={forwardingMsgId}
+                    chatId={chatId}
+                />
+            )}
 
             {/* Group Info Panel */}
             {isGroup && currentChat && (
@@ -374,4 +445,15 @@ export function ChatWindow() {
             )}
         </div>
     );
+}
+
+// Simple markdown renderer
+function renderMarkdown(text: string): string {
+    return text
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/~~(.+?)~~/g, '<del>$1</del>')
+        .replace(/`(.+?)`/g, '<code class="bg-black/30 px-1.5 py-0.5 rounded text-[13px] font-mono">$1</code>')
+        .replace(/\n/g, '<br/>');
 }
